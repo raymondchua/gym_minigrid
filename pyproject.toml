@@ -24,6 +24,9 @@ Homepage = "https://github.com/raymondchua/gym_minigrid"
 Repository = "https://github.com/raymondchua/gym_minigrid"
 Issues = "https://github.com/raymondchua/gym_minigrid/issues"
 
+[project.optional-dependencies]
+farama = ["minigrid==3.0.0", "gymnasium>=1.0", "matplotlib"]
+
 [tool.setuptools.packages.find]
 where = ["."]
-include = ["gym_minigrid", "gym_minigrid.*"]
+include = ["minigrid_gridworlds", "minigrid_gridworlds.*"]
