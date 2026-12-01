@@ -10,7 +10,7 @@ Customize environment for my project
 
 class WallHoleCenterEnv(MiniGridEnv):
     """
-    Environment with wall sparse reward. The goal is a green square at top left corner with a reward of 1.0.
+    Environment with a central wall and a fixed or random goal worth 1.0.
     """
 
     def __init__(
@@ -24,12 +24,14 @@ class WallHoleCenterEnv(MiniGridEnv):
         max_steps=None,
         show_goal: bool = True,
         wall_in_center: bool = True,
+        random_goal: bool = False,
     ):
         self.obstacle_type = obstacle_type
         self.size = size
         self.agent_start_pos = agent_start_pos
         self.agent_start_dir = agent_start_dir
         self.wall_in_center = wall_in_center
+        self.random_goal = random_goal
 
         self.size_without_walls = size - 2
         self.show_goal = show_goal
@@ -99,6 +101,7 @@ class WallHoleCenterEnv(MiniGridEnv):
         # remove obstacles that are within 4 cells of the goal position
         self.obstacles_init = [
             obs for obs in self.obstacles_init if
+            self.random_goal or
             np.abs(obs[0] - self.goal_pos["x"]) > 4 or np.abs(obs[1] - self.goal_pos["y"]) > 4
         ]
 
@@ -134,9 +137,10 @@ class WallHoleCenterEnv(MiniGridEnv):
         for (x, y) in self.obstacles:
             self.put_obj(self.obstacle_type(), x, y)
 
-        self.put_obj(
-            Goal(show_goal=self.show_goal), self.goal_pos["x"], self.goal_pos["y"]
-        )
+        if not self.random_goal:
+            self.put_obj(
+                Goal(show_goal=self.show_goal), self.goal_pos["x"], self.goal_pos["y"]
+            )
 
         if self.size <= 12:
             # Add lava on the left side of the environment
@@ -163,6 +167,9 @@ class WallHoleCenterEnv(MiniGridEnv):
             self.agent_dir = self.agent_start_dir
         else:
             self.place_agent()
+
+        if self.random_goal:
+            self._place_random_goal()
 
         self.mission = "get to the green box"
 
@@ -202,9 +209,10 @@ class WallHoleCenterEnv(MiniGridEnv):
         for (x, y) in self.obstacles:
             self.put_obj(self.obstacle_type(), x, y)
 
-        self.put_obj(
-            Goal(show_goal=self.show_goal), self.goal_pos["x"], self.goal_pos["y"]
-        )
+        if not self.random_goal:
+            self.put_obj(
+                Goal(show_goal=self.show_goal), self.goal_pos["x"], self.goal_pos["y"]
+            )
 
         if self.size <= 12:
             # Add lava on the left side of the environment
@@ -235,7 +243,25 @@ class WallHoleCenterEnv(MiniGridEnv):
         else:
             self.place_agent()
 
+        if self.random_goal:
+            self._place_random_goal()
+
         self.mission = "get to the green goal square"
+
+    def _place_random_goal(self):
+        """Sample an empty interior cell after placing terrain and the agent."""
+        positions = [
+            (x, y)
+            for x in range(1, self.width - 1)
+            for y in range(1, self.height - 1)
+            if self.grid.get(x, y) is None
+            and not np.array_equal((x, y), self.agent_pos)
+        ]
+        if not positions:
+            raise ValueError("No empty cell available for a random goal")
+        x, y = positions[self._rand_int(0, len(positions))]
+        self.goal_pos = dict(x=x, y=y)
+        self.put_obj(Goal(show_goal=self.show_goal), x, y)
 
     def _reward(self):
         """
@@ -320,34 +346,58 @@ class WallHoleCenterEnv(MiniGridEnv):
 
 
 class GridworldWallHoleCenter(WallHoleCenterEnv):
-    def __init__(self):
+    def __init__(self, random_goal=False):
         super().__init__(
+            random_goal=random_goal,
+            size=12,
+            show_goal=True,
+        )
+
+class GridworldWallHoleCenterRandomGoal(WallHoleCenterEnv):
+    def __init__(self, random_goal=True):
+        super().__init__(
+            random_goal=random_goal,
             size=12,
             show_goal=True,
         )
 
 
 class GridworldWallHoleCenter_20x20(WallHoleCenterEnv):
-    def __init__(self):
+    def __init__(self, random_goal=False):
         super().__init__(
+            random_goal=random_goal,
             size=22,
             show_goal=True,
             obstacles_coverage=0.3,
         )
 
-class GridworldCenter_20x20(WallHoleCenterEnv):
+class GridworldWallHoleCenterRandomGoal_20x20(GridworldWallHoleCenter_20x20):
     def __init__(self):
         super().__init__(
+            random_goal=True,
+        )
+
+class GridworldCenter_20x20(WallHoleCenterEnv):
+    def __init__(self, random_goal=False):
+        super().__init__(
+            random_goal=random_goal,
             size=22,
             show_goal=True,
             wall_in_center=False,
             obstacles_coverage=0.3,
         )
 
-
-class GridworldWallHoleCenterNoGoalVis(WallHoleCenterEnv):
+class GridworldCenterRandomGoal_20x20(GridworldCenter_20x20):
     def __init__(self):
         super().__init__(
+            random_goal=True,
+        )
+
+
+class GridworldWallHoleCenterNoGoalVis(WallHoleCenterEnv):
+    def __init__(self, random_goal=False):
+        super().__init__(
+            random_goal=random_goal,
             size=12,
             show_goal=False,
         )
@@ -356,6 +406,11 @@ class GridworldWallHoleCenterNoGoalVis(WallHoleCenterEnv):
 register(
     id="MiniGrid-Gridworld-WallHoleCenter-v0",
     entry_point="gym_minigrid.envs:GridworldWallHoleCenter",
+)
+
+register(
+    id="MiniGrid-Gridworld-WallHoleCenter-RandomGoal-v0",
+    entry_point="gym_minigrid.envs:GridworldWallHoleCenterRandomGoal",
 )
 
 register(
@@ -369,6 +424,16 @@ register(
 )
 
 register(
+    id="MiniGrid-Gridworld-WallHoleCenter-RandomGoal-20x20-v0",
+    entry_point="gym_minigrid.envs:GridworldWallHoleCenterRandomGoal_20x20",
+)
+
+register(
     id="MiniGrid-Gridworld-Center-20x20-v0",
     entry_point="gym_minigrid.envs:GridworldCenter_20x20",
+)
+
+register(
+    id="MiniGrid-Gridworld-Center-RandomGoal-20x20-v0",
+    entry_point="gym_minigrid.envs:GridworldCenterRandomGoal_20x20",
 )

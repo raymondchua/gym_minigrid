@@ -116,7 +116,9 @@ class manual_control:
                 # save image with the name containing agent_view_false
                 img_name = f"agent_view_false_step_{self.env.step_count}.png"
 
-            cv2.imwrite(img_name, obs)
+            # convert image from RGB to BGR
+            bgr = cv2.cvtColor(obs, cv2.COLOR_RGB2BGR)
+            cv2.imwrite(img_name, bgr)
 
         if terminated:
             print("terminated!")
@@ -182,7 +184,7 @@ def parse_flags(argv):
     parser.add_argument(
         "--env",
         help="gym environment to load",
-        default="MiniGrid-Gridworld-VertWallTop4-20x20-v0",
+        default="MiniGrid-Gridworld-WallHoleCenter-20x20-v0",
     )
     parser.add_argument(
         "--seed",

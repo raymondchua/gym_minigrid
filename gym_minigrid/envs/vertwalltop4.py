@@ -21,9 +21,10 @@ class VertWallTop4Env(MiniGridEnv):
         agent_start_pos=None,
         agent_start_dir=None,
         obstacle_type=Wall,
-        goal_pos=None,
+        goal_pos=dict(x=1, y=1),
         max_steps=None,
         show_goal: bool = True,
+        random_goal: bool = False
     ):
         self.obstacle_type = obstacle_type
         self.size = size
@@ -37,6 +38,7 @@ class VertWallTop4Env(MiniGridEnv):
         self.bottleneck_state = (self.size//2, self.size_without_walls)
         self.obstacles_coverage_colors = ["blue", "red", "yellow"]
         self.obstacles_colors = []
+        self.random_goal = random_goal
 
         print("bot state: ", self.bottleneck_state)
 
@@ -78,9 +80,12 @@ class VertWallTop4Env(MiniGridEnv):
                 ])
 
         # remove obstacles that are within 3 cells of the goal
-        self.obstacles_init = [
-            obs for obs in self.obstacles_init if np.abs(obs[0] - self.goal_pos["x"]) > 3 or np.abs(obs[1] - self.goal_pos["y"]) > 3
-        ]
+        if not self.random_goal:
+            self.obstacles_init = [
+                obs for obs in self.obstacles_init
+                if abs(obs[0] - self.goal_pos["x"]) > 3
+                or abs(obs[1] - self.goal_pos["y"]) > 3
+            ]
 
         # remove obstacles that are within 3 cells of the bottleneck state
         self.obstacles_init = [
@@ -130,6 +135,12 @@ class VertWallTop4Env(MiniGridEnv):
         for (x, y) in self.obstacles:
             self.put_obj(self.obstacle_type(), x, y)
 
+        if not self.random_goal:
+            self.put_obj(
+                Goal(show_goal=self.show_goal), self.goal_pos["x"], self.goal_pos["y"]
+            )
+        
+
         if self.obstacles_coverage > 0:
             for idx, (x, y) in enumerate(self.obstacles_init):
                 # get a random color for the floor using self.obstacles_coverage_colors and self.rng
@@ -156,24 +167,10 @@ class VertWallTop4Env(MiniGridEnv):
         else:
             self.place_agent()
 
+        if self.random_goal:
+            self._place_random_goal()
+
         self.mission = "get to the green box"
-
-        if self.goal_pos is not None:
-            self.put_obj(
-                Goal(show_goal=self.show_goal), self.goal_pos["x"], self.goal_pos["y"]
-            )
-
-        else:
-            # place goal randomly in the environment
-            goal_pos_x = np.random.randint(1, self.size - 1)
-            goal_pos_y = np.random.randint(1, self.size - 1)
-
-            # check if we can place goal in the randomly selected position
-            while (goal_pos_x, goal_pos_y) in self.obstacles:
-                goal_pos_x = np.random.randint(1, self.size - 1)
-                goal_pos_y = np.random.randint(1, self.size - 1)
-
-            self.put_obj(Goal(show_goal=self.show_goal), goal_pos_x, goal_pos_y)
 
     def _gen_grid_custom(
         self, width, height, custom_agent_pos=None, custom_agent_dir=None
@@ -217,6 +214,11 @@ class VertWallTop4Env(MiniGridEnv):
         for (x, y) in self.obstacles:
             self.put_obj(self.obstacle_type(), x, y)
 
+        if not self.random_goal:
+            self.put_obj(
+                Goal(show_goal=self.show_goal), self.goal_pos["x"], self.goal_pos["y"]
+            )
+
         # if obstacles_coverage is greater than 0, add obstacles to the environment
         # randomly based on the obstacles_coverage percentage. If the cell is already
         # occupied by an obstacle, skip it. The obstacles will have the lava type.
@@ -249,25 +251,27 @@ class VertWallTop4Env(MiniGridEnv):
         else:
             self.place_agent()
 
+        if self.random_goal:
+            self._place_random_goal()
+
         self.mission = "get to the green goal square"
 
-        if self.goal_pos is not None:
-            self.put_obj(
-                Goal(show_goal=self.show_goal), self.goal_pos["x"], self.goal_pos["y"]
-            )
-
-        else:
-            # place goal randomly in the environment
-            goal_pos_x = np.random.randint(1, self.size - 1)
-            goal_pos_y = np.random.randint(1, self.size - 1)
-
-            # check if we can place goal in the randomly selected position
-            while (goal_pos_x, goal_pos_y) in self.obstacles:
-                goal_pos_x = np.random.randint(1, self.size - 1)
-                goal_pos_y = np.random.randint(1, self.size - 1)
-
-            self.put_obj(Goal(show_goal=self.show_goal), goal_pos_x, goal_pos_y)
-
+    def _place_random_goal(self):
+        """Sample an empty interior cell after placing terrain and the agent."""
+        positions = [
+            (x, y)
+            for x in range(1, self.width - 1)
+            for y in range(1, self.height - 1)
+            if self.grid.get(x, y) is None
+            and not np.array_equal((x, y), self.agent_pos)
+        ]
+        if not positions:
+            raise ValueError("No empty cell available for a random goal")
+        x, y = positions[self._rand_int(0, len(positions))]
+        self.goal_pos = dict(x=x, y=y)
+        self.put_obj(Goal(show_goal=self.show_goal), x, y)
+    
+    
     def _reward(self):
         """
         Compute the reward to be given upon success
@@ -394,8 +398,8 @@ class GridworldVertWallTop4RandomGoal(VertWallTop4Env):
     def __init__(self):
         super().__init__(
             size=12,
-            goal_pos=None,
             show_goal=True,
+            random_goal=True
         )
 
 
@@ -403,8 +407,8 @@ class GridworldVertWallTop4RandomGoalNoGoalVis(VertWallTop4Env):
     def __init__(self):
         super().__init__(
             size=12,
-            goal_pos=None,
             show_goal=False,
+            random_goal=True
         )
 
 
