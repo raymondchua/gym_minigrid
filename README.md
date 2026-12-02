@@ -8,11 +8,12 @@ This repository contains the environments only.
 ## Installation
 
 Install the optional Farama dependencies with `python -m pip install -e '.[farama]'`.
-Import the Empty extension to register the custom variants with Gymnasium.
+Import `minigrid_gridworlds.farama` to register all migrated environments
+with Gymnasium.
 
 ```python
 import gymnasium as gym
-import minigrid_gridworlds.envs.empty_farama
+import minigrid_gridworlds.farama
 
 env = gym.make("MiniGrid-Empty-5x5-env1-v0")
 observation, info = env.reset(seed=42)
@@ -34,21 +35,13 @@ with a fixed `1.0` success reward and their original step limits, replace
 - `MiniGrid-Empty-8x8-v0`
 - `MiniGrid-Empty-16x16-v0`
 
-Import `minigrid_gridworlds.envs.wallholecenter_farama` to register the seven
-WallHoleCenter and Center variants with Gymnasium under their existing
-`MiniGrid-Gridworld-*` IDs.
+The demo notebook's selector includes the vertical-wall and L-wall
+families. The two `VertWallBottom5View5` IDs use the intended five-tile view.
 
-Import `minigrid_gridworlds.envs.vertwalltop_farama` to register the 24
-vertical top-wall variants, including the smaller agent-view variants, with
-Gymnasium under their existing IDs.
-
-Import `minigrid_gridworlds.envs.vertwallbottom_farama` to register the 17
-vertical bottom-wall variants with Gymnasium under their existing IDs. The
-two `VertWallBottom5View5` IDs use the intended five-tile view.
-
-Import `minigrid_gridworlds.envs.lwalls_farama` to register the 14 LWallOnLeft,
-InvertedLWallOnRight, and TwoLWalls variants under their existing IDs.
-The demo notebook's wall-layout selector includes all three families.
+The registration import also includes `MiniGrid-GridworldEnv2` through
+`MiniGrid-GridworldEnv9`, TMaze, SquareArena, and 3x3, plus FourRooms with fixed endpoints
+(`MiniGrid-FourRooms-v1`) and the 12-by-12 LavaGap (`MiniGrid-LavaGapS12-v0`).
+The latter uses Farama's standard passable gap and reward behavior.
 
 ## Tests
 

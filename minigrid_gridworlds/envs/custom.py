@@ -8,6 +8,39 @@ Customize environment for my project
 """
 
 
+def _custom_wall_positions(layout, size):
+    mid = size // 2
+    if layout in (8, 9):
+        first_y = 1 if layout == 8 else 2
+        return [(mid, y) for y in range(first_y, first_y + size - 3)]
+    if layout == 10:
+        sides = (*range(1, mid - 2), *range(mid + 2, size))
+        return [(x, y) for x in sides for y in range(4, size)]
+    if layout == 11:
+        center = range(mid - 3, mid + 3)
+        return [(x, y) for x in center for y in center]
+
+    if layout <= 4:
+        left = [(1, mid + 1), (2, mid + 1)]
+        left.extend((3, y) for y in range(3, mid + 2))
+        right = [(size - 2, mid - 1), (size - 3, mid - 1)]
+        right.extend((size - 4, y) for y in range(mid - 1, size - 3))
+    else:
+        left = [(x, mid + 1) for x in range(1, mid - 1)]
+        left.extend((mid - 1, y) for y in range(3, mid + 2))
+        right = [(x, mid - 1) for x in range(mid + 1, size)]
+        right.extend((mid + 1, y) for y in range(mid, size - 3))
+
+    if layout in (2, 5):
+        return left
+    if layout in (3, 6):
+        return right
+    if layout == 4:
+        # Preserve the legacy obstacle ordering for two-wall layout 4.
+        return left + right[2:] + right[:2]
+    return left + right
+
+
 class CustomEnv(MiniGridEnv):
     """
     Environment with wall or lava obstacles, sparse reward.
@@ -79,84 +112,8 @@ class CustomEnv(MiniGridEnv):
         self.midpoint = int(self.size / 2)
         self.obstacles = []
 
-        if self.env_id == 2:
-            self.obstacles.append((1, self.midpoint + 1))
-            self.obstacles.append((2, self.midpoint + 1))
-            for i in range(3, self.midpoint + 2):
-                self.obstacles.append((3, i))
-
-        elif self.env_id == 3:
-            self.obstacles = [
-                (self.size - 2, self.midpoint - 1),
-                (self.size - 3, self.midpoint - 1),
-            ]
-
-            for i in range(self.midpoint - 1, self.size - 3):
-                self.obstacles.append((self.size - 4, i))
-
-        # this part onwards needs to be fixed for coordinates
-
-        elif self.env_id == 4:
-            self.obstacles.append((1, self.midpoint + 1))
-            self.obstacles.append((2, self.midpoint + 1))
-
-            for i in range(3, self.midpoint + 2):
-                self.obstacles.append((3, i))
-
-            for i in range(self.midpoint - 1, self.size - 3):
-                self.obstacles.append((self.size - 4, i))
-
-            self.obstacles.append((self.size - 2, self.midpoint - 1))
-            self.obstacles.append((self.size - 3, self.midpoint - 1))
-
-        elif self.env_id == 5:
-            for i in range(1, self.midpoint - 1):
-                self.obstacles.append((i, self.midpoint + 1))
-
-            for i in range(3, self.midpoint + 2):
-                self.obstacles.append((self.midpoint - 1, i))
-
-        elif self.env_id == 6:
-            for i in range(self.midpoint + 1, self.size):
-                self.obstacles.append((i, self.midpoint - 1))
-
-            for i in range(self.midpoint, self.size - 3):
-                self.obstacles.append((self.midpoint + 1, i))
-
-        elif self.env_id == 7:
-            for i in range(1, self.midpoint - 1):
-                self.obstacles.append((i, self.midpoint + 1))
-
-            for i in range(3, self.midpoint + 2):
-                self.obstacles.append((self.midpoint - 1, i))
-
-            for i in range(self.midpoint + 1, self.size):
-                self.obstacles.append((i, self.midpoint - 1))
-
-            for i in range(self.midpoint, self.size - 3):
-                self.obstacles.append((self.midpoint + 1, i))
-
-        elif self.env_id == 8:
-            for i in range(1, self.size - 2):
-                self.obstacles.append((self.midpoint, i))
-
-        elif self.env_id == 9:
-            for i in range(2, self.size - 1):
-                self.obstacles.append((self.midpoint, i))
-
-        elif self.env_id == 10:
-            for i in range(1, self.midpoint - 2):
-                for j in range(4, self.size):
-                    self.obstacles.append((i, j))
-
-            for i in range(self.midpoint + 2, self.size):
-                for j in range(4, self.size):
-                    self.obstacles.append((i, j))
-
-        elif self.env_id == 11:
-            for i in range(self.midpoint - 3, self.midpoint + 3):
-                for j in range(self.midpoint - 3, self.midpoint + 3):
-                    self.obstacles.append((i, j))
+        if 2 <= self.env_id <= 11:
+            self.obstacles = _custom_wall_positions(self.env_id, self.size)
 
         # Add obstacles (Walls) to the environment
         for (x, y) in self.obstacles:
