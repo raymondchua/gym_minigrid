@@ -34,6 +34,10 @@ with a fixed `1.0` success reward and their original step limits, replace
 - `MiniGrid-Empty-8x8-v0`
 - `MiniGrid-Empty-16x16-v0`
 
+Import `minigrid_gridworlds.envs.wallholecenter_farama` to register the seven
+WallHoleCenter and Center variants with Gymnasium under their existing
+`MiniGrid-Gridworld-*` IDs.
+
 ## Tests
 
 After installing the Farama extra, run the regression suite before committing

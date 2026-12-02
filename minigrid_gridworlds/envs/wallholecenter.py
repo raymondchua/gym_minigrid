@@ -1,30 +1,14 @@
-from minigrid_gridworlds.minigrid import *
+from minigrid_gridworlds.minigrid import Floor, Goal, Grid, Lava, MiniGridEnv, Wall
 from minigrid_gridworlds.register import register
 
-import itertools as itt
-
-"""
-Customize environment for my project
-"""
+import numpy as np
 
 
-class WallHoleCenterEnv(MiniGridEnv):
-    """
-    Environment with a central wall and a fixed or random goal worth 1.0.
-    """
-
-    def __init__(
-        self,
-        size=9,
-        obstacles_coverage: float = 0.0,  # percentage of the grid covered by obstacles
-        obstacles_seed: int = 194,
-        agent_start_pos=None,
-        agent_start_dir=None,
-        obstacle_type=Wall,
-        max_steps=None,
-        show_goal: bool = True,
-        wall_in_center: bool = True,
-        random_goal: bool = False,
+class WallHoleCenterLayout:
+    def _configure_layout(
+        self, size, obstacles_coverage, obstacles_seed, agent_start_pos,
+        agent_start_dir, obstacle_type, max_steps, show_goal, wall_in_center,
+        random_goal,
     ):
         self.obstacle_type = obstacle_type
         self.size = size
@@ -47,7 +31,6 @@ class WallHoleCenterEnv(MiniGridEnv):
         # random seed for obstacles so that the same environment can be generated and not change by the seed of numpy.
         self.rng = np.random.RandomState(obstacles_seed)
 
-        self.midpoint = int(self.size / 2)
         self.obstacles = []
 
         if self.wall_in_center:
@@ -60,16 +43,8 @@ class WallHoleCenterEnv(MiniGridEnv):
             self.max_steps = (
                 4 * (self.size_without_walls - 2) * (self.size_without_walls - 2)
             )
-        super().__init__(
-            grid_size=size,
-            max_steps=self.max_steps,
-            # Set this to True for maximum speed
-            see_through_walls=False,
-            seed=None,
-            goal_pos=self.goal_pos,
-            show_goal=self.show_goal,
-        )
 
+    def _init_obstacles(self):
         if self.obstacles_coverage > 0:
             num_cells = self.size_without_walls * self.size_without_walls
             num_obstacles = int(num_cells * self.obstacles_coverage)
@@ -106,137 +81,45 @@ class WallHoleCenterEnv(MiniGridEnv):
         ]
 
     def _gen_grid(self, width, height):
-
-        """
-
-        Parameters
-        ----------
-        width : int
-        height : int
-
-        Note that the coordinates used in minigrid is flipped when compared to the tabular gridworld.
-        We also need to add the indices by one to consider the wall around the borders.
-
-        Returns
-        -------
-
-        """
-
-        # Create an empty grid
-        self.grid = Grid(width, height)
-
-        # Generate the surrounding walls
-        self.grid.wall_rect(0, 0, width, height)
-
-        # Place the agent in the top-left corner
-        self.agent_pos = (1, 1)
-        self.agent_dir = 0
-
-
-        # Add obstacles (Walls) to the environment
-        for (x, y) in self.obstacles:
-            self.put_obj(self.obstacle_type(), x, y)
-
-        if not self.random_goal:
-            self.put_obj(
-                Goal(show_goal=self.show_goal), self.goal_pos["x"], self.goal_pos["y"]
-            )
-
-        if self.size <= 12:
-            # Add lava on the left side of the environment
-            self.put_obj(Lava(), 2, 4)
-            self.put_obj(Lava(), 2, 5)
-            self.put_obj(Lava(), 3, 5)
-            self.put_obj(Lava(), 3, 8)
-            self.put_obj(Lava(), 4, 8)
-
-            # Add lava on the right side of the environment
-            self.put_obj(Lava(), 9, 2)
-            self.put_obj(Lava(), 8, 6)
-            self.put_obj(Lava(), 8, 7)
-            self.put_obj(Lava(), 8, 8)
-
-        elif self.obstacles_coverage > 0:
-            for idx, (x, y) in enumerate(self.obstacles_init):
-                # get a random color for the floor using self.obstacles_coverage_colors and self.rng
-                self.put_obj(Floor(self.obstacles_colors[idx]), x, y)
-
-        # Place the agent
-        if self.agent_start_pos is not None:
-            self.agent_pos = self.agent_start_pos
-            self.agent_dir = self.agent_start_dir
-        else:
-            self.place_agent()
-
-        if self.random_goal:
-            self._place_random_goal()
-
-        self.mission = "get to the green box"
+        self._build_grid(width, height, mission="get to the green box")
 
     def _gen_grid_custom(
         self, width, height, custom_agent_pos=None, custom_agent_dir=None
     ):
+        self.custom_agent_pos = custom_agent_pos
+        self.custom_agent_dir = custom_agent_dir
+        self._build_grid(
+            width, height, mission="get to the green goal square",
+            custom_agent_pos=custom_agent_pos, custom_agent_dir=custom_agent_dir,
+        )
 
-        """
-
-        Parameters
-        ----------
-        width : int
-        height : int
-
-        Note that the coordinates used in minigrid is flipped when compared to the tabular gridworld.
-        We also need to add the indices by one to consider the wall around the borders.
-
-        Returns
-        -------
-
-        """
-
-        # Create an empty grid
-        self.grid = Grid(width, height)
-
-        # Generate the surrounding walls
+    def _build_grid(
+        self, width, height, *, mission, custom_agent_pos=None, custom_agent_dir=None
+    ):
+        self.grid = self._grid_type(width, height)
         self.grid.wall_rect(0, 0, width, height)
 
-        # Place the agent in the top-left corner
+        # Exclude the top-left corner when sampling a random start.
         self.agent_pos = (1, 1)
         self.agent_dir = 0
 
-        self.custom_agent_pos = custom_agent_pos
-        self.custom_agent_dir = custom_agent_dir
-
-        # Add obstacles (Walls) to the environment
-        for (x, y) in self.obstacles:
+        for x, y in self.obstacles:
             self.put_obj(self.obstacle_type(), x, y)
 
         if not self.random_goal:
-            self.put_obj(
-                Goal(show_goal=self.show_goal), self.goal_pos["x"], self.goal_pos["y"]
-            )
+            self.put_obj(self._make_goal(), self.goal_pos["x"], self.goal_pos["y"])
 
         if self.size <= 12:
-            # Add lava on the left side of the environment
-            self.put_obj(Lava(), 2, 4)
-            self.put_obj(Lava(), 2, 5)
-            self.put_obj(Lava(), 3, 5)
-            self.put_obj(Lava(), 3, 8)
-            self.put_obj(Lava(), 4, 8)
-
-            # Add lava on the right side of the environment
-            self.put_obj(Lava(), 9, 2)
-            self.put_obj(Lava(), 8, 6)
-            self.put_obj(Lava(), 8, 7)
-            self.put_obj(Lava(), 8, 8)
-
+            for x, y in ((2, 4), (2, 5), (3, 5), (3, 8), (4, 8),
+                         (9, 2), (8, 6), (8, 7), (8, 8)):
+                self.put_obj(self._lava_type(), x, y)
         elif self.obstacles_coverage > 0:
             for idx, (x, y) in enumerate(self.obstacles_init):
-                # get a random color for the floor using self.obstacles_coverage_colors and self.rng
-                self.put_obj(Floor(self.obstacles_colors[idx]), x, y)
+                self.put_obj(self._floor_type(self.obstacles_colors[idx]), x, y)
 
-        # Place the agent
-        if self.custom_agent_pos is not None:
-            self.agent_pos = self.custom_agent_pos
-            self.agent_dir = self.custom_agent_dir
+        if custom_agent_pos is not None:
+            self.agent_pos = custom_agent_pos
+            self.agent_dir = custom_agent_dir
         elif self.agent_start_pos is not None:
             self.agent_pos = self.agent_start_pos
             self.agent_dir = self.agent_start_dir
@@ -246,7 +129,7 @@ class WallHoleCenterEnv(MiniGridEnv):
         if self.random_goal:
             self._place_random_goal()
 
-        self.mission = "get to the green goal square"
+        self.mission = mission
 
     def _place_random_goal(self):
         """Sample an empty interior cell after placing terrain and the agent."""
@@ -261,7 +144,7 @@ class WallHoleCenterEnv(MiniGridEnv):
             raise ValueError("No empty cell available for a random goal")
         x, y = positions[self._rand_int(0, len(positions))]
         self.goal_pos = dict(x=x, y=y)
-        self.put_obj(Goal(show_goal=self.show_goal), x, y)
+        self.put_obj(self._make_goal(), x, y)
 
     def _reward(self):
         """
@@ -269,6 +152,47 @@ class WallHoleCenterEnv(MiniGridEnv):
         """
 
         return 1.0
+
+
+class WallHoleCenterEnv(WallHoleCenterLayout, MiniGridEnv):
+    """
+    Environment with a central wall and a fixed or random goal worth 1.0.
+    """
+
+    _grid_type = Grid
+    _lava_type = Lava
+    _floor_type = Floor
+
+    def _make_goal(self):
+        return Goal(show_goal=self.show_goal)
+
+    def __init__(
+        self,
+        size=9,
+        obstacles_coverage: float = 0.0,  # percentage of the grid covered by obstacles
+        obstacles_seed: int = 194,
+        agent_start_pos=None,
+        agent_start_dir=None,
+        obstacle_type=Wall,
+        max_steps=None,
+        show_goal: bool = True,
+        wall_in_center: bool = True,
+        random_goal: bool = False,
+    ):
+        self._configure_layout(
+            size, obstacles_coverage, obstacles_seed, agent_start_pos, agent_start_dir,
+            obstacle_type, max_steps, show_goal, wall_in_center, random_goal,
+        )
+        super().__init__(
+            grid_size=size,
+            max_steps=self.max_steps,
+            # Set this to True for maximum speed
+            see_through_walls=False,
+            seed=None,
+            goal_pos=self.goal_pos,
+            show_goal=self.show_goal,
+        )
+        self._init_obstacles()
 
     def step(self, action):
         self.step_count += 1

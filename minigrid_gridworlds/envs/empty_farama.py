@@ -1,19 +1,10 @@
 from gymnasium.envs.registration import register
-from minigrid.core.constants import OBJECT_TO_IDX
 from minigrid.core.grid import Grid
 from minigrid.core.mission import MissionSpace
 from minigrid.core.world_object import Goal
 from minigrid.minigrid_env import MiniGridEnv
 
-
-class HiddenGoal(Goal):
-    def encode(self):
-        # Preserve the legacy observation's black color index.
-        return OBJECT_TO_IDX["goal"], 6, 0
-
-    def render(self, img):
-        # Leave the tile background visible.
-        pass
+from ._farama_goal import HiddenGoal
 
 
 class FaramaEmptyEnv(MiniGridEnv):
