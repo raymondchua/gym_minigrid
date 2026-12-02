@@ -38,6 +38,10 @@ Import `minigrid_gridworlds.envs.wallholecenter_farama` to register the seven
 WallHoleCenter and Center variants with Gymnasium under their existing
 `MiniGrid-Gridworld-*` IDs.
 
+Import `minigrid_gridworlds.envs.vertwalltop_farama` to register the 24
+vertical top-wall variants, including the smaller agent-view variants, with
+Gymnasium under their existing IDs.
+
 ## Tests
 
 After installing the Farama extra, run the regression suite before committing

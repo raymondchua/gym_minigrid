@@ -8,7 +8,47 @@ Customize environment for my project
 """
 
 
-class VertWallTop4Env(MiniGridEnv):
+class _VertWallTopObstacles:
+    def _init_obstacles(self):
+        if self.obstacles_coverage > 0:
+            num_cells = self.size_without_walls * self.size_without_walls
+            num_obstacles = int(num_cells * self.obstacles_coverage)
+
+            for _ in range(num_obstacles):
+                x = self.rng.randint(1, self.size - 1)
+                y = self.rng.randint(1, self.size - 1)
+
+                # check if we can place obstacle in the randomly selected position
+                while (x, y) in self.obstacles:
+                    x = self.rng.randint(1, self.size - 1)
+                    y = self.rng.randint(1, self.size - 1)
+
+                self.obstacles_init.append((x, y))
+                self.obstacles_colors.append(self.obstacles_coverage_colors[
+                    self.rng.randint(len(self.obstacles_coverage_colors))
+                ])
+
+        # remove obstacles that are within 3 cells of the goal
+        if not self.random_goal:
+            self.obstacles_init = [
+                obs for obs in self.obstacles_init
+                if abs(obs[0] - self.goal_pos["x"]) > 3
+                or abs(obs[1] - self.goal_pos["y"]) > 3
+            ]
+
+        # remove obstacles that are within 3 cells of the bottleneck state
+        self.obstacles_init = [
+            obs for obs in self.obstacles_init if np.abs(obs[0] - self.bottleneck_state[0]) > 3 or np.abs(obs[1] - self.bottleneck_state[1]) > 3
+        ]
+
+        # for each corner of the grid, remove obstacles that are within 3 cells of the corner
+        for i, j in itt.product([1, self.size - 2], [1, self.size - 2]):
+            self.obstacles_init = [
+                obs for obs in self.obstacles_init if np.abs(obs[0] - i) > 3 or np.abs(obs[1] - j) > 3
+            ]
+
+
+class VertWallTop4Env(_VertWallTopObstacles, MiniGridEnv):
     """
     Environment with wall sparse reward. The goal is a green square at top left corner with a reward of 1.0.
     """
@@ -61,42 +101,7 @@ class VertWallTop4Env(MiniGridEnv):
             show_goal=self.show_goal,
         )
 
-        if self.obstacles_coverage > 0:
-            num_cells = self.size_without_walls * self.size_without_walls
-            num_obstacles = int(num_cells * self.obstacles_coverage)
-
-            for _ in range(num_obstacles):
-                x = self.rng.randint(1, self.size - 1)
-                y = self.rng.randint(1, self.size - 1)
-
-                # check if we can place obstacle in the randomly selected position
-                while (x, y) in self.obstacles:
-                    x = self.rng.randint(1, self.size - 1)
-                    y = self.rng.randint(1, self.size - 1)
-
-                self.obstacles_init.append((x, y))
-                self.obstacles_colors.append(self.obstacles_coverage_colors[
-                    self.rng.randint(len(self.obstacles_coverage_colors))
-                ])
-
-        # remove obstacles that are within 3 cells of the goal
-        if not self.random_goal:
-            self.obstacles_init = [
-                obs for obs in self.obstacles_init
-                if abs(obs[0] - self.goal_pos["x"]) > 3
-                or abs(obs[1] - self.goal_pos["y"]) > 3
-            ]
-
-        # remove obstacles that are within 3 cells of the bottleneck state
-        self.obstacles_init = [
-            obs for obs in self.obstacles_init if np.abs(obs[0] - self.bottleneck_state[0]) > 3 or np.abs(obs[1] - self.bottleneck_state[1]) > 3
-        ]
-
-        # for each corner of the grid, remove obstacles that are within 3 cells of the corner
-        for i, j in itt.product([1, self.size - 2], [1, self.size - 2]):
-            self.obstacles_init = [
-                obs for obs in self.obstacles_init if np.abs(obs[0] - i) > 3 or np.abs(obs[1] - j) > 3
-            ]
+        self._init_obstacles()
 
     def _gen_grid(self, width, height):
 
