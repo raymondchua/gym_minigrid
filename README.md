@@ -46,6 +46,10 @@ Import `minigrid_gridworlds.envs.vertwallbottom_farama` to register the 17
 vertical bottom-wall variants with Gymnasium under their existing IDs. The
 two `VertWallBottom5View5` IDs use the intended five-tile view.
 
+Import `minigrid_gridworlds.envs.lwalls_farama` to register the 14 LWallOnLeft,
+InvertedLWallOnRight, and TwoLWalls variants under their existing IDs.
+The demo notebook's wall-layout selector includes all three families.
+
 ## Tests
 
 After installing the Farama extra, run the regression suite before committing
