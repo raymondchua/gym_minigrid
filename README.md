@@ -42,6 +42,10 @@ Import `minigrid_gridworlds.envs.vertwalltop_farama` to register the 24
 vertical top-wall variants, including the smaller agent-view variants, with
 Gymnasium under their existing IDs.
 
+Import `minigrid_gridworlds.envs.vertwallbottom_farama` to register the 17
+vertical bottom-wall variants with Gymnasium under their existing IDs. The
+two `VertWallBottom5View5` IDs use the intended five-tile view.
+
 ## Tests
 
 After installing the Farama extra, run the regression suite before committing

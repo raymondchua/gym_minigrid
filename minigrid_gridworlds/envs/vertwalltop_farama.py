@@ -1,28 +1,16 @@
 import numpy as np
 from gymnasium.envs.registration import register
-from minigrid.core.constants import OBJECT_TO_IDX
 from minigrid.core.grid import Grid
 from minigrid.core.mission import MissionSpace
 from minigrid.core.world_object import Box, Floor, Goal, Lava, Wall
 from minigrid.minigrid_env import MiniGridEnv
 
-from ._farama_goal import HiddenGoal
+from ._farama_goal import HiddenBox, HiddenGoal
 from .vertwalltop4 import _VertWallTopObstacles
 
 
 LEFT_LAVA = ((2, 4), (2, 5), (3, 5), (3, 8), (4, 8))
 BOX_COLORS = {1: ("yellow", "green"), 2: ("yellow", "green"), 3: ("yellow", "yellow")}
-
-
-class HiddenBox(Box):
-    def __init__(self):
-        super().__init__("yellow")
-
-    def encode(self):
-        return OBJECT_TO_IDX["box"], 6, 0
-
-    def render(self, img):
-        pass
 
 
 class FaramaVertWallTopEnv(_VertWallTopObstacles, MiniGridEnv):
