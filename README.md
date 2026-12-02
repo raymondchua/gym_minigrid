@@ -53,7 +53,8 @@ python -m unittest discover -s tests -v
 ```
 
 ## Citation
-If you use this code, please cite the original MiniGrid environment by Maxime Chevalier-Boisvert.
+If you use these environments in your research, please cite the Minigrid & Miniworld paper.
+
 ```bibtex
 @inproceedings{MinigridMiniworld23,
   author       = {Maxime Chevalier{-}Boisvert and Bolun Dai and Mark Towers and Rodrigo Perez{-}Vicente and Lucas Willems and Salem Lahlou and Suman Pal and Pablo Samuel Castro and Jordan Terry},
@@ -61,5 +62,21 @@ If you use this code, please cite the original MiniGrid environment by Maxime Ch
   booktitle    = {Advances in Neural Information Processing Systems 36, New Orleans, LA, USA},
   month        = {December},
   year         = {2023},
+  doi          = {10.52202/075280-3209},
+}
+```
+
+If you use the custom MiniGrid environments developed for the Simple SF
+experiments or reproduce those experiments, please also cite
+[*Learning Successor Features the Simple Way*](https://proceedings.neurips.cc/paper_files/paper/2024/hash/597254dc45be8c166d3ccf0ba2d56325-Abstract-Conference.html).
+
+```bibtex
+@inproceedings{Chua2024SimpleSF,
+  author       = {Chua, Raymond and Ghosh, Arna and Kaplanis, Christos and Richards, Blake A. and Precup, Doina},
+  title        = {Learning Successor Features the Simple Way},
+  booktitle    = {Advances in Neural Information Processing Systems},
+  volume       = {37},
+  year         = {2024},
+  doi          = {10.52202/079017-1582},
 }
 ```
